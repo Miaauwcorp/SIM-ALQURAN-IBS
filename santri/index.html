@@ -616,6 +616,11 @@
       .pr-leg .l-ziy { background: repeating-linear-gradient(135deg, #e5efe9 0 2px, #fff 2px 4px); border-color: var(--primary); }
       .pr-rem { margin-top: 7px; padding: 7px 9px; background: #fafaf8; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 10px; color: #374151; }
       .pr-rem b { color: var(--deep); }
+      .pr-had-grid { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 4px; margin-top: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-had { height: 22px; border-radius: 50%; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      .pr-had.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .pr-leg .l-hon { border-radius: 50%; background: var(--primary); border-color: var(--primary); }
+      .pr-leg .l-hoff { border-radius: 50%; }
 
       .pr-two { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
       .pr-note { border-left: 3px solid var(--gold); padding: 4px 0 4px 10px; font-size: 10.5px; color: #1f2937; white-space: pre-line; margin: 0; }
@@ -2266,7 +2271,12 @@ function showJuz(j) {
       var avg = avgNilai(allList);
       var targetJuz = (d.target && d.target.quranJuz) || z.targetQuranJuz || 30;
       var targetHadits = Math.min(60, Math.max(1, (d.target && d.target.hadits) || h.targetHadits || 42));
-      var hCount = Object.keys(haditsDone(d, targetHadits)).length;
+     var hSet = haditsDone(d, targetHadits);
+      var hCount = Object.keys(hSet).length;
+      var hCells = "";
+      for (var k = 1; k <= targetHadits; k++) {
+        hCells += '<div class="pr-had' + (hSet[k] ? " on" : "") + '">' + k + "</div>";
+      }
       var muhafizhText = (p.muhafizh && p.muhafizh.length) ? p.muhafizh.join(", ") : "-";
 
       var avImg = $("#avatarImg");
@@ -2363,6 +2373,15 @@ function showJuz(j) {
             "<span><i></i>Belum ada setoran</span>" +
           "</div>" +
           (juzProgList.length ? '<div class="pr-rem">' + juzProgList.join("<br>") + "</div>" : "") +
+        "</div>" +
+
+        '<div class="pr-sec">' +
+          '<h3 class="pr-h">Peta Progres Hadits (' + hCount + "/" + num(targetHadits, 0) + " Hadits)</h3>" +
+          '<div class="pr-had-grid">' + hCells + "</div>" +
+          '<div class="pr-leg">' +
+            '<span><i class="l-hon"></i>Sudah disetorkan</span>' +
+            '<span><i class="l-hoff"></i>Belum disetorkan</span>' +
+          "</div>" +
         "</div>" +
 
         '<div class="pr-sec pr-two">' +
