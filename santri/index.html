@@ -568,11 +568,67 @@
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
 
+   .print-only { display: none; }
+
     @media print {
-      body { background: #fff; }
-      .topbar, .toolbar, .more, .period-box { display: none !important; }
-      .panel { break-inside: avoid; }
-      .mushaf { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      @page { size: A4 portrait; margin: 13mm 14mm; }
+      body { background: #fff !important; color: #111827 !important; padding: 0 !important; font-size: 11px; line-height: 1.45; }
+      body.can-print #loginView,
+      body.can-print #appView,
+      .swal2-container { display: none !important; }
+      body.can-print #printReport { display: block !important; }
+
+      .pr-kop { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 2px solid var(--deep); padding-bottom: 10px; margin-bottom: 12px; }
+      .pr-brand { display: flex; align-items: center; gap: 10px; }
+      .pr-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; border: 1px solid #d7e0d5; padding: 3px; }
+      .pr-app { font-size: 14px; font-weight: 800; color: var(--deep); line-height: 1.2; }
+      .pr-inst { font-size: 11px; color: #4b5563; }
+      .pr-doc { text-align: right; }
+      .pr-doc-title { font-size: 13px; font-weight: 800; letter-spacing: .04em; color: var(--deep); text-transform: uppercase; }
+      .pr-doc-sub { font-size: 10.5px; color: #4b5563; margin-top: 2px; }
+
+      .pr-id { display: flex; align-items: center; gap: 14px; background: #f6f8f5; border: 1px solid #d7e0d5; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-photo { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 1.5px solid #d7e0d5; flex: none; }
+      .pr-id-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; }
+      .pr-kv span { display: block; font-size: 9.5px; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; }
+      .pr-kv b { display: block; font-size: 11.5px; color: #111827; font-weight: 700; }
+
+      .pr-sec { margin-bottom: 12px; break-inside: avoid; }
+      .pr-sec-open { margin-bottom: 12px; }
+      .pr-h { font-size: 11.5px; font-weight: 800; color: var(--deep); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d7e0d5; }
+
+      .pr-tracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .pr-card { border: 1px solid #d7e0d5; border-radius: 8px; padding: 8px 10px; background: #fff; }
+      .pr-card-t { font-size: 10px; font-weight: 700; color: #5b6a62; text-transform: uppercase; }
+      .pr-card-num { font-size: 18px; font-weight: 800; color: var(--deep); line-height: 1.2; margin: 2px 0 4px; }
+      .pr-card-num small { font-size: 10px; font-weight: 600; color: #5b6a62; margin-left: 3px; }
+      .pr-card-meta { font-size: 10px; color: #374151; line-height: 1.45; }
+
+      .pr-juz-grid { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-juz { height: 24px; border-radius: 4px; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      .pr-juz.mur { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .pr-juz.prog { background: #e8f5ee; border: 1.5px dashed var(--primary); color: var(--deep); }
+      .pr-juz.ziy { background: repeating-linear-gradient(135deg, #e5efe9 0 3px, #fff 3px 6px); border-color: var(--primary); color: var(--deep); }
+      .pr-leg { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 9.5px; color: #4b5563; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid #cbd5e1; background: #f8fafc; }
+      .pr-leg .l-mur { background: var(--primary); border-color: var(--primary); }
+      .pr-leg .l-prog { background: #e8f5ee; border: 1.5px dashed var(--primary); }
+      .pr-leg .l-ziy { background: repeating-linear-gradient(135deg, #e5efe9 0 2px, #fff 2px 4px); border-color: var(--primary); }
+      .pr-rem { margin-top: 7px; padding: 7px 9px; background: #fafaf8; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 10px; color: #374151; }
+      .pr-rem b { color: var(--deep); }
+
+      .pr-two { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+      .pr-note { border-left: 3px solid var(--gold); padding: 4px 0 4px 10px; font-size: 10.5px; color: #1f2937; white-space: pre-line; margin: 0; }
+      .pr-muted { color: #6b7280; font-size: 10.5px; margin: 0; }
+
+      .pr-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      .pr-table thead { display: table-header-group; }
+      .pr-table tr { break-inside: avoid; }
+      .pr-table th { background: #eef2ec; color: var(--deep); text-align: left; font-weight: 700; padding: 5px 6px; border: 1px solid #d7e0d5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-table td { padding: 4.5px 6px; border: 1px solid #e2e8f0; vertical-align: top; color: #111827; }
+      .pr-table td.c { text-align: center; white-space: nowrap; }
+
+      .pr-foot { margin-top: 12px; padding-top: 6px; border-top: 1px solid #d7e0d5; display: flex; justify-content: space-between; font-size: 9.5px; color: #6b7280; }
     }
   .rank-loading { display: inline-flex; align-items: center; gap: 8px; }
 .rank-skeleton { display: inline-block; width: 34px; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--line), var(--surface), var(--line)); background-size: 200% 100%; animation: rank-shimmer 1.4s ease-in-out infinite; }
@@ -656,6 +712,8 @@
 
     <main class="wrap" id="dashboard"></main>
   </div>
+
+  <section id="printReport" class="print-only" aria-hidden="true"></section>
 
   <script>
   (function () {
@@ -2194,7 +2252,156 @@ function showJuz(j) {
       loadPortal(state.santriId, { refresh: true, periodeId: per || undefined });
     });
 
-    $("#printBtn").addEventListener("click", function () { window.print(); });
+   function renderPrintReport() {
+      var box = $("#printReport");
+      var d = state.data;
+      if (!box || !d) return;
+
+      var p = d.profile || {};
+      var b = d.branding || {};
+      var z = d.ziyadah || {}, m = d.murojaah || {}, h = d.hadits || {};
+      var jm = state._juz || juzMap(d);
+      var allList = state._entries || allEntries(d);
+      var list = filteredEntries();
+      var avg = avgNilai(allList);
+      var targetJuz = (d.target && d.target.quranJuz) || z.targetQuranJuz || 30;
+      var targetHadits = Math.min(60, Math.max(1, (d.target && d.target.hadits) || h.targetHadits || 42));
+      var hCount = Object.keys(haditsDone(d, targetHadits)).length;
+      var muhafizhText = (p.muhafizh && p.muhafizh.length) ? p.muhafizh.join(", ") : "-";
+
+      var avImg = $("#avatarImg");
+      var fotoUrl = (avImg && !avImg.hidden && avImg.getAttribute("src")) ? avImg.getAttribute("src") : "";
+
+      var rank = d.ranking || {};
+      var rankParts = [];
+      if (Number.isInteger(rank.globalRank) && rank.globalRank > 0) rankParts.push("Global #" + rank.globalRank);
+      if (Number.isInteger(rank.localRank) && rank.localRank > 0) rankParts.push("Lokal #" + rank.localRank);
+
+      var juzDoneCount = 0, juzProgList = [], juzCells = "";
+      for (var j = 1; j <= 30; j++) {
+        var c = jm[j];
+        var cls = c.complete ? "mur" : (c.done > 0 ? "prog" : (c.cakupan.ziyadah && c.cakupan.ziyadah.done > 0 ? "ziy" : ""));
+        if (c.complete) juzDoneCount++;
+        else if (c.murojaah.length > 0 && c.cakupan.murojaah && (c.cakupan.murojaah.kosong || c.cakupan.murojaah.separuh)) {
+          var sParts = [];
+          if (c.cakupan.murojaah.kosong) sParts.push("Hal. " + c.cakupan.murojaah.kosong);
+          if (c.cakupan.murojaah.separuh) sParts.push("Sisa 0,5 hal: " + c.cakupan.murojaah.separuh);
+          juzProgList.push("<b>Juz " + j + "</b> (" + num(c.done, 1) + "/" + c.total + " hal) — Belum: " + esc(sParts.join(", ")));
+        }
+        juzCells += '<div class="pr-juz ' + cls + '">' + j + "</div>";
+      }
+
+      function card(title, val, unit, s) {
+        return '<div class="pr-card">' +
+          '<div class="pr-card-t">' + esc(title) + "</div>" +
+          '<div class="pr-card-num">' + val + "<small>" + esc(unit) + "</small></div>" +
+          '<div class="pr-card-meta">' +
+            "Setoran: <b>" + num(s.jumlahSetoran, 0) + "x</b> · Grade: <b>" + esc(s.avgGrade || "-") + "</b><br>" +
+            "Capaian: " + esc(s.coverageLabel || "-") + "<br>" +
+            "Terakhir: " + esc(clean(s.latestDateText) || "Belum ada") +
+          "</div></div>";
+      }
+
+      var filterLabel = state.filter === "all" ? "" : " (" + KIND_LABEL[state.filter] + ")";
+      var rowsHtml = list.length ? list.map(function (e, idx) {
+        var det = e.kind === "hadits" ? ("Hadits ke-" + (clean(e.haditsKe) || "-")) : (clean(e.halDetail) || "-");
+        var jml = e.kind === "hadits" ? (num(e.jumlah, 0) + " hadits") : (num(e.jumlah, 1) + " hal");
+        return "<tr>" +
+          '<td class="c">' + (idx + 1) + "</td>" +
+          '<td class="c">' + esc(clean(e.tanggal) || "-") + "</td>" +
+          '<td class="c">' + esc(KIND_LABEL[e.kind] || "-") + "</td>" +
+          "<td>" + esc(entryTitle(e)) + "</td>" +
+          '<td class="c">' + esc(e.kind === "hadits" ? "-" : (clean(e.juz) || "-")) + "</td>" +
+          "<td>" + esc(det) + "</td>" +
+          '<td class="c">' + esc(jml) + "</td>" +
+          '<td class="c">' + esc(clean(e.grade) || "-") + "</td>" +
+          "<td>" + esc(clean(e.muhafizh) || "-") + "</td>" +
+          "</tr>";
+      }).join("") : '<tr><td colspan="9" class="c" style="color:#6b7280;padding:10px">Belum ada riwayat setoran pada periode ini.</td></tr>';
+
+      box.innerHTML =
+        '<div class="pr-kop">' +
+          '<div class="pr-brand">' +
+            (b.logoUrl ? '<img class="pr-logo" src="' + esc(b.logoUrl) + '" alt="">' : "") +
+            '<div><div class="pr-app">' + esc(b.appName || "SIM Al-Qur'an IBS") + "</div>" +
+            (b.institutionName ? '<div class="pr-inst">' + esc(b.institutionName) + "</div>" : "") + "</div>" +
+          "</div>" +
+          '<div class="pr-doc">' +
+            '<div class="pr-doc-title">Laporan Hafalan Santri</div>' +
+            '<div class="pr-doc-sub">Periode: ' + esc(d.periode && d.periode.label ? d.periode.label : "Semua periode") + "</div>" +
+          "</div>" +
+        "</div>" +
+
+        '<div class="pr-id">' +
+          (fotoUrl ? '<img class="pr-photo" src="' + esc(fotoUrl) + '" alt="">' : "") +
+          '<div class="pr-id-grid">' +
+            '<div class="pr-kv"><span>Nama Santri</span><b>' + esc(p.nama || "-") + "</b></div>" +
+            '<div class="pr-kv"><span>ID Santri</span><b>' + esc(p.santriId || "-") + "</b></div>" +
+            '<div class="pr-kv"><span>Kelas / Status</span><b>' + esc(p.kelas || "-") + " · " + esc(p.active ? "Aktif" : (p.status || "Nonaktif")) + "</b></div>" +
+            '<div class="pr-kv"><span>Muhafizh Kelas</span><b>' + esc(muhafizhText) + "</b></div>" +
+            '<div class="pr-kv"><span>Total Setoran / Nilai</span><b>' + num(allList.length, 0) + " setoran · " + (avg === null ? "-" : num(avg, 2)) + "</b></div>" +
+            '<div class="pr-kv"><span>Peringkat</span><b>' + esc(rankParts.length ? rankParts.join(" · ") : "-") + "</b></div>" +
+          "</div>" +
+        "</div>" +
+
+        '<div class="pr-sec">' +
+          '<h3 class="pr-h">Ringkasan Capaian</h3>' +
+          '<div class="pr-tracks">' +
+            card("Ziyadah", num(z.totalHalaman, 1), "halaman", z) +
+            card("Murojaah", num(m.totalHalaman, 1), "halaman", m) +
+            card("Hadits Arbain", num(h.totalHadits, 0), "hadits", h) +
+          "</div>" +
+        "</div>" +
+
+        '<div class="pr-sec">' +
+          '<h3 class="pr-h">Peta Progres 30 Juz (' + juzDoneCount + "/30 Juz Murojaah Selesai)</h3>" +
+          '<div class="pr-juz-grid">' + juzCells + "</div>" +
+          '<div class="pr-leg">' +
+            '<span><i class="l-mur"></i>Murojaah selesai</span>' +
+            '<span><i class="l-prog"></i>Murojaah sedang berjalan</span>' +
+            '<span><i class="l-ziy"></i>Hanya ziyadah</span>' +
+            "<span><i></i>Belum ada setoran</span>" +
+          "</div>" +
+          (juzProgList.length ? '<div class="pr-rem">' + juzProgList.join("<br>") + "</div>" : "") +
+        "</div>" +
+
+        '<div class="pr-sec pr-two">' +
+          '<div><h3 class="pr-h">Target & Hadits</h3>' +
+            '<div class="pr-card-meta">' +
+              "Target Al-Qur'an: <b>" + num(targetJuz, 0) + " juz</b><br>" +
+              "Target Hadits: <b>" + hCount + " / " + num(targetHadits, 0) + " hadits</b>" +
+            "</div></div>" +
+          '<div><h3 class="pr-h">Catatan Muhafizh</h3>' +
+            (clean(d.target && d.target.catatan)
+              ? '<p class="pr-note">' + esc(d.target.catatan) + "</p>"
+              : '<p class="pr-muted">Belum ada catatan dari muhafizh.</p>') +
+          "</div>" +
+        "</div>" +
+
+        '<div class="pr-sec-open">' +
+          '<h3 class="pr-h">Riwayat Setoran' + esc(filterLabel) + " (" + num(list.length, 0) + " data)</h3>" +
+          '<table class="pr-table">' +
+            "<thead><tr><th class=\"c\">No</th><th class=\"c\">Tanggal</th><th class=\"c\">Jenis</th><th>Surah / Hadits</th><th class=\"c\">Juz</th><th>Halaman / Rincian</th><th class=\"c\">Jumlah</th><th class=\"c\">Grade</th><th>Muhafizh</th></tr></thead>" +
+            "<tbody>" + rowsHtml + "</tbody>" +
+          "</table>" +
+        "</div>" +
+
+        '<div class="pr-foot">' +
+          "<span>" + esc(b.footerText || b.appName || "Portal Santri") + "</span>" +
+          "<span>Data diperbarui: " + esc(d.generatedAt || "-") + "</span>" +
+        "</div>";
+
+      document.body.classList.add("can-print");
+    }
+
+    $("#printBtn").addEventListener("click", function () {
+      if (!state.data) return;
+      renderPrintReport();
+      window.print();
+    });
+    window.addEventListener("beforeprint", function () {
+      if (state.data) renderPrintReport();
+    });
 
     /* ---------- Mulai ---------- */
     applyBranding(readStore(CONFIG.BRAND_KEY));
