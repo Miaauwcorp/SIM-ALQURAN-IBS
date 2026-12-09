@@ -132,6 +132,11 @@
       transform: scale(0.98);
     }
 
+    .qr-prog { margin-top: 16px; text-align: left; }
+    .qr-prog-bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.22); overflow: hidden; }
+    .qr-prog-fill { height: 100%; width: 0%; background: #fff; border-radius: inherit; transition: width 0.35s ease; }
+    .qr-prog-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; font-size: 12.5px; opacity: 0.92; }
+
     .spinner {
       width: 44px;
       height: 44px;
@@ -263,6 +268,13 @@
       <div class="spinner"></div>
       <h1>Memuat Aplikasi</h1>
       <p>Mohon tunggu, SIM AL-QUR'AN IBS RIAU sedang dibuka.</p>
+      <div id="qr-prog" class="qr-prog" hidden>
+        <div class="qr-prog-bar"><div id="qr-prog-fill" class="qr-prog-fill"></div></div>
+        <div class="qr-prog-meta">
+          <span id="qr-prog-label">Memverifikasi QR santri...</span>
+          <b id="qr-prog-pct">15%</b>
+        </div>
+      </div>
       <p class="small-text">Pastikan koneksi internet stabil.</p>
     </div>
   </div>
@@ -2145,7 +2157,6 @@ window.addEventListener(
   simClearSavedRoute();
   const token = String(params.get("raporToken") || "").trim();
 
-  // ?raporToken kosong -> langsung ke Portal Santri tanpa request server
   if (!token) {
     window.location.replace(SANTRI_PORTAL_URL);
     return;
@@ -2156,8 +2167,36 @@ window.addEventListener(
     return;
   }
 
-  // Tampilkan layar loading wrapper sambil menukar token -> Santri_ID via JSON (tanpa iframe)
   setView("loading");
+
+  const progBox = document.getElementById("qr-prog");
+  const progFill = document.getElementById("qr-prog-fill");
+  const progLabel = document.getElementById("qr-prog-label");
+  const progPct = document.getElementById("qr-prog-pct");
+  const h1 = document.querySelector("#loading-page h1");
+  const desc = document.querySelector("#loading-page p:not(.small-text)");
+
+  if (h1) h1.textContent = "Membuka Portal Santri";
+  if (desc) desc.textContent = "Mohon tunggu, QR santri sedang diverifikasi.";
+  if (progBox) progBox.hidden = false;
+
+  let curPct = 15;
+  function setQrProgress(pct, label) {
+    curPct = pct;
+    if (progFill) progFill.style.width = pct + "%";
+    if (progPct) progPct.textContent = pct + "%";
+    if (label && progLabel) progLabel.textContent = label;
+  }
+
+  setQrProgress(15, "Memverifikasi QR santri...");
+  const creep = setInterval(function () {
+    if (curPct < 38) setQrProgress(curPct + 3);
+  }, 350);
+
+  function stopProgress() {
+    clearInterval(creep);
+    if (progBox) progBox.hidden = true;
+  }
 
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
@@ -2178,18 +2217,22 @@ window.addEventListener(
       try { res = JSON.parse(text); } catch (e) { }
 
       if (res && res.success && res.santriId) {
-        window.location.replace(
-          SANTRI_PORTAL_URL + "?id=" + encodeURIComponent(res.santriId)
-        );
+        clearInterval(creep);
+        setQrProgress(45, "ID ditemukan, membuka portal...");
+        setTimeout(function () {
+          window.location.replace(
+            SANTRI_PORTAL_URL + "?id=" + encodeURIComponent(res.santriId) + "&from=qr"
+          );
+        }, 120);
         return;
       }
 
-      // Token tidak valid / kedaluwarsa / tidak ada Santri_ID -> fallback ke halaman rapor lama
+      stopProgress();
       loadApp();
       showOfflineIfNeeded();
     })
     .catch(function () {
-      // Koneksi lambat atau timeout -> fallback ke alur wrapper biasa
+      stopProgress();
       loadApp();
       showOfflineIfNeeded();
     })
