@@ -77,6 +77,12 @@
   }
   @keyframes autoSpin { to { transform: rotate(360deg); } }
 
+  .auto-splash-card { width: min(300px, 84vw); text-align: center; }
+      .auto-splash-bar { height: 7px; margin-top: 14px; border-radius: 999px; background: var(--line); overflow: hidden; }
+      .auto-splash-fill { height: 100%; width: 0%; background: var(--primary); border-radius: inherit; transition: width .35s ease; }
+      .auto-splash-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .auto-splash-meta b { color: var(--deep); }
+
       /* ================= LOGIN ================= */
       .login {
         min-height: 100vh;
@@ -229,6 +235,25 @@
         margin: 0 0 12px;
         font-weight: 800;
       }
+
+      .activity-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .activity-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: none;
+        background: var(--muted);
+      }
+      .activity-note.is-ok .activity-dot { background: var(--primary); }
+      .activity-note.is-warn .activity-dot { background: var(--gold); }
+      .activity-note.is-idle .activity-dot { background: #c2410c; }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip {
         display: inline-flex; align-items: center; gap: 6px;
@@ -788,10 +813,17 @@
   </head>
   <body>
 
-    <div class="auto-splash" aria-live="polite">
-    <div class="auto-splash-spin"></div>
-    <span>Memuat Portal Santri...</span>
-  </div>
+   <div class="auto-splash" aria-live="polite">
+      <div class="auto-splash-card">
+        <div class="auto-splash-spin" style="margin:0 auto 12px"></div>
+        <div style="font-weight:700;color:var(--deep);font-size:15px">Portal Santri</div>
+        <div class="auto-splash-bar"><div id="autoSplashFill" class="auto-splash-fill"></div></div>
+        <div class="auto-splash-meta">
+          <span id="autoSplashLabel">Menyiapkan portal...</span>
+          <b id="autoSplashPct">0%</b>
+        </div>
+      </div>
+    </div>
 
     <!-- ================= HALAMAN MASUK ================= -->
     <main id="loginView" class="login" hidden>
@@ -1423,7 +1455,36 @@
         return code ? "SNT-" + code : "";
       }
 
-      function finishAutoLogin() {
+var autoProgTimer = null;
+      var autoProgVal = 0;
+
+      function setAutoProgress(pct, label) {
+        autoProgVal = pct;
+        var fill = document.getElementById("autoSplashFill");
+        var lbl = document.getElementById("autoSplashLabel");
+        var numEl = document.getElementById("autoSplashPct");
+        if (fill) fill.style.width = pct + "%";
+        if (numEl) numEl.textContent = pct + "%";
+        if (label && lbl) lbl.textContent = label;
+      }
+
+      function startAutoProgress(fromQr) {
+        clearInterval(autoProgTimer);
+        setAutoProgress(fromQr ? 50 : 15, "Mengambil data hafalan...");
+        autoProgTimer = setInterval(function () {
+          if (autoProgVal < 85) setAutoProgress(autoProgVal + 3);
+        }, 350);
+      }
+
+      function finishAutoLogin(ok) {
+        clearInterval(autoProgTimer);
+        if (ok) {
+          setAutoProgress(100, "Selesai");
+          setTimeout(function () {
+            document.documentElement.classList.remove("auto-login");
+          }, 140);
+          return;
+        }
         document.documentElement.classList.remove("auto-login");
       }
 
@@ -1462,14 +1523,13 @@
           state.santriId = res.profile.santriId;
           state.data = res;
           if (isNewLogin) { state.filter = "all"; state.query = ""; }
-          state.shown = CONFIG.PAGE_SIZE;
-
           if (!opts.periodeId && !opts.refresh) writeSession(res.profile.santriId, opts.remember);
 
+          if (opts.fromUrl) setAutoProgress(92, "Menyiapkan tampilan...");
           applyBranding(res.branding);
           renderDashboard();
           showApp();
-          finishAutoLogin();
+          finishAutoLogin(opts.fromUrl);
           Swal.close();
           setTimeout(function () { loadPortalRanking(res); }, 0);
 
@@ -1867,6 +1927,40 @@
         return { top: (+m[1]) + " " + mon, bottom: m[3].length === 2 ? "20" + m[3] : m[3] };
       }
 
+      function activitySummaryHtml(entries, isActivePeriod) {
+        var latestTs = 0;
+        var now = new Date();
+        var curY = now.getFullYear(), curM = now.getMonth();
+        var monthCount = 0;
+
+        (entries || []).forEach(function (e) {
+          if (!e.ts) return;
+          if (e.ts > latestTs) latestTs = e.ts;
+          var dt = new Date(e.ts);
+          if (dt.getFullYear() === curY && dt.getMonth() === curM) monthCount++;
+        });
+
+        if (!latestTs) {
+          return '<p class="activity-note"><span class="activity-dot" aria-hidden="true"></span>Belum ada setoran tercatat pada periode ini</p>';
+        }
+
+        var todayStart = new Date(curY, curM, now.getDate()).getTime();
+        var lastDt = new Date(latestTs);
+        var lastStart = new Date(lastDt.getFullYear(), lastDt.getMonth(), lastDt.getDate()).getTime();
+        var daysAgo = Math.max(0, Math.round((todayStart - lastStart) / 86400000));
+
+        var lastText = daysAgo === 0 ? "Terakhir setor hari ini"
+          : (daysAgo === 1 ? "Terakhir setor kemarin" : "Terakhir setor " + daysAgo + " hari lalu");
+
+        var tone = daysAgo <= 7 ? "is-ok" : (daysAgo <= 14 ? "is-warn" : "is-idle");
+        var monthText = isActivePeriod ? (" · " + num(monthCount, 0) + " setoran bulan ini") : "";
+
+        return '<p class="activity-note ' + tone + '">' +
+          '<span class="activity-dot" aria-hidden="true"></span>' +
+          '<span>' + esc(lastText + monthText) + '</span>' +
+        '</p>';
+      }
+
       /* ---------- Foto profil ---------- */
   var FOTO_KEY = "simSantriPortal.foto", FOTO_MAX = 466690;
   function initials(name) {
@@ -2151,6 +2245,10 @@
 
         var muhafizhText = (p.muhafizh && p.muhafizh.length) ? p.muhafizh.join(", ") : "";
 
+        var isActivePeriod = !periode.id || periode.id === "ALL" ||
+          (d.periods || []).some(function (per) { return per.id === periode.id && per.aktif; });
+        var activityHtml = activitySummaryHtml(entries, isActivePeriod);
+
         /* grid 30 juz */
         var juzCells = "";
         for (var j = 1; j <= 30; j++) {
@@ -2236,6 +2334,7 @@
                 statusChip +
                 '<button type="button" class="chip chip-id" id="copyIdBtn" title="Salin ID santri">' + esc(p.santriId) + "</button>" +
               "</div>" +
+              activityHtml +
             "</div>" +
             '<div class="period-box">' +
               '<label for="periodSelect">Periode</label>' +
@@ -2846,12 +2945,15 @@
       applyBranding(readStore(CONFIG.BRAND_KEY));
 
       var saved = readStore(CONFIG.SESSION_KEY);
-      var fromUrl = normalizeId(new URLSearchParams(location.search).get("id") || "");
+      var urlParams = new URLSearchParams(location.search);
+      var fromUrl = normalizeId(urlParams.get("id") || "");
+      var fromQr = urlParams.get("from") === "qr";
 
       if (fromUrl) {
         if (history.replaceState) history.replaceState(null, "", location.pathname);
         $("#santriIdInput").value = fromUrl.replace(/^SNT-/, "");
         $("#rememberInput").checked = true;
+        startAutoProgress(fromQr);
         loadPortal(fromUrl, { remember: true, fromUrl: true });
       } else if (saved && saved.id) {
         finishAutoLogin();
