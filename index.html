@@ -2132,8 +2132,71 @@ window.addEventListener(
  * Iframe baru dimuat setelah listener storage aktif.
  * Ini mencegah request pertama terlewat pada Safari.
  */
-loadApp();
-showOfflineIfNeeded();
+(function startAppOrRedirectRapor() {
+  const SANTRI_PORTAL_URL = "https://santri.miaauwcorp.my.id/";
+  const params = new URLSearchParams(window.location.search);
+
+  if (!params.has("raporToken")) {
+    loadApp();
+    showOfflineIfNeeded();
+    return;
+  }
+
+  simClearSavedRoute();
+  const token = String(params.get("raporToken") || "").trim();
+
+  // ?raporToken kosong -> langsung ke Portal Santri tanpa request server
+  if (!token) {
+    window.location.replace(SANTRI_PORTAL_URL);
+    return;
+  }
+
+  if (!navigator.onLine) {
+    setView("offline");
+    return;
+  }
+
+  // Tampilkan layar loading wrapper sambil menukar token -> Santri_ID via JSON (tanpa iframe)
+  setView("loading");
+
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+
+  fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "santri_portal_resolve_token",
+      raporToken: token
+    }),
+    redirect: "follow",
+    signal: ctrl ? ctrl.signal : undefined
+  })
+    .then(function (r) { return r.text(); })
+    .then(function (text) {
+      let res = null;
+      try { res = JSON.parse(text); } catch (e) { }
+
+      if (res && res.success && res.santriId) {
+        window.location.replace(
+          SANTRI_PORTAL_URL + "?id=" + encodeURIComponent(res.santriId)
+        );
+        return;
+      }
+
+      // Token tidak valid / kedaluwarsa / tidak ada Santri_ID -> fallback ke halaman rapor lama
+      loadApp();
+      showOfflineIfNeeded();
+    })
+    .catch(function () {
+      // Koneksi lambat atau timeout -> fallback ke alur wrapper biasa
+      loadApp();
+      showOfflineIfNeeded();
+    })
+    .finally(function () {
+      clearTimeout(timer);
+    });
+})();
 
 window.addEventListener("message", async function (event) {
   const data = event.data || {};
