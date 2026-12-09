@@ -506,6 +506,7 @@ function simIsIosDevice() {
 }
 
 function simCanShowPwaInstallModal() {
+  if (simIsCurrentPublicRoute()) return false;
   if (!simIsMobileBrowser()) return false;
 
   // Jika sudah dibuka sebagai PWA, jangan tampilkan.
@@ -2555,6 +2556,13 @@ if (data.type === "SIM_PASSKEY_GET_REQUEST") {
   target.postMessage(payload, "*");
 }
   </script>
-  <script type="module" src="./app.js"></script>
+<script>
+  if (!new URLSearchParams(window.location.search).has("raporToken")) {
+    const s = document.createElement("script");
+    s.type = "module";
+    s.src = "./app.js";
+    document.body.appendChild(s);
+  }
+</script>
 </body>
 </html>
