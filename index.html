@@ -403,6 +403,7 @@ const PUBLIC_LOAD_TIMEOUT_MS = 45000;
 
    let loadTimer = null;
 let iframeReady = false;
+    let qrResolving = false;
 let currentView = "loading";
 let lastIframeUrl = GAS_URL;
 
@@ -1680,7 +1681,8 @@ document.addEventListener("visibilitychange", function () {
     return;
   }
 
-  if (document.visibilityState === "visible") {
+if (document.visibilityState === "visible") {
+    if (qrResolving) return;
     const hiddenDuration = Date.now() - simWasHiddenAt;
 
     // Saat layar HP hidup lagi, jangan reload iframe.
@@ -2147,6 +2149,8 @@ window.addEventListener(
  */
 (function startAppOrRedirectRapor() {
   const SANTRI_PORTAL_URL = "https://santri.miaauwcorp.my.id/";
+  const QR_CACHE_KEY = "sim_qr_token_santri_v1";
+  const QR_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
   const params = new URLSearchParams(window.location.search);
 
   if (!params.has("raporToken")) {
@@ -2163,11 +2167,39 @@ window.addEventListener(
     return;
   }
 
+  function readQrCache(tk) {
+    try {
+      const map = JSON.parse(localStorage.getItem(QR_CACHE_KEY) || "{}");
+      const entry = map && map[tk];
+      if (entry && entry.id && (Date.now() - Number(entry.ts || 0)) < QR_CACHE_TTL_MS) {
+        return entry.id;
+      }
+    } catch (e) { }
+    return "";
+  }
+
+  function saveQrCache(tk, santriId) {
+    try {
+      const map = JSON.parse(localStorage.getItem(QR_CACHE_KEY) || "{}");
+      map[tk] = { id: santriId, ts: Date.now() };
+      localStorage.setItem(QR_CACHE_KEY, JSON.stringify(map));
+    } catch (e) { }
+  }
+
+  const cachedId = readQrCache(token);
+  if (cachedId) {
+    window.location.replace(
+      SANTRI_PORTAL_URL + "?id=" + encodeURIComponent(cachedId) + "&from=qr"
+    );
+    return;
+  }
+
   if (!navigator.onLine) {
     setView("offline");
     return;
   }
 
+  qrResolving = true;
   setView("loading");
 
   const progBox = document.getElementById("qr-prog");
@@ -2192,32 +2224,52 @@ window.addEventListener(
   setQrProgress(15, "Memverifikasi QR santri...");
   const creep = setInterval(function () {
     if (curPct < 38) setQrProgress(curPct + 3);
-  }, 350);
+  }, 400);
 
   function stopProgress() {
+    qrResolving = false;
     clearInterval(creep);
     if (progBox) progBox.hidden = true;
   }
 
-  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+  function requestToken(attempt) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
 
-  fetch(GAS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
-      action: "santri_portal_resolve_token",
-      raporToken: token
-    }),
-    redirect: "follow",
-    signal: ctrl ? ctrl.signal : undefined
-  })
-    .then(function (r) { return r.text(); })
-    .then(function (text) {
-      let res = null;
-      try { res = JSON.parse(text); } catch (e) { }
+    return fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "santri_portal_resolve_token",
+        raporToken: token
+      }),
+      redirect: "follow",
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (r) { return r.text(); })
+      .then(function (text) {
+        let res = null;
+        try { res = JSON.parse(text); } catch (e) { }
+        if (res && typeof res === "object") return res;
+        throw new Error("INVALID_JSON");
+      })
+      .finally(function () {
+        clearTimeout(timer);
+      })
+      .catch(function (err) {
+        if (attempt < 1 && navigator.onLine) {
+          setQrProgress(Math.max(curPct, 30), "Server lambat, mencoba ulang...");
+          return requestToken(attempt + 1);
+        }
+        throw err;
+      });
+  }
 
+  requestToken(0)
+    .then(function (res) {
       if (res && res.success && res.santriId) {
+        saveQrCache(token, res.santriId);
+        qrResolving = false;
         clearInterval(creep);
         setQrProgress(45, "ID ditemukan, membuka portal...");
         setTimeout(function () {
@@ -2236,9 +2288,6 @@ window.addEventListener(
       stopProgress();
       loadApp();
       showOfflineIfNeeded();
-    })
-    .finally(function () {
-      clearTimeout(timer);
     });
 })();
 
